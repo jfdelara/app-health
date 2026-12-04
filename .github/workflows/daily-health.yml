@@ -53,7 +53,6 @@ jobs:
           repository: jfdelara/delara-medbilling
           ref: main
           path: apps/delara-medbilling
-          token: ''
           persist-credentials: false
       - uses: actions/checkout@v4
         if: steps.gate.outputs.go == 'true'
@@ -62,7 +61,6 @@ jobs:
           repository: jfdelara/medbilling-logs
           ref: main
           path: apps/medbilling-logs
-          token: ''
           persist-credentials: false
       - uses: actions/setup-node@v4
         if: steps.gate.outputs.go == 'true'
