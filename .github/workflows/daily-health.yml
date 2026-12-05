@@ -1,11 +1,10 @@
 name: Daily app health
 # Plain script, no AI model. Quiet on pass; opens/updates a `health-fail` issue on any failure.
-# Target time: 6:00 AM America/Edmonton. GitHub cron is UTC only and Edmonton shifts between UTC-7 (winter) and UTC-6 (summer),
-# so it fires at both 12:00 and 13:00 UTC and the gate step lets only the run that lands in the 06:xx Edmonton hour continue.
+# Target time: 6:00 AM America/Edmonton. Alberta stays on UTC-6 year-round from Nov 1, 2026, so one 12:00 UTC cron.
+# GitHub can start scheduled runs hours late; the checks run whenever it starts (no hour gate), so a late run still checks.
 on:
   schedule:
     - cron: '0 12 * * *'
-    - cron: '0 13 * * *'
   workflow_dispatch:
     inputs:
       test_failure:
@@ -34,15 +33,9 @@ jobs:
       LOGS_REPO_DIR: apps/medbilling-logs
       HEALTH_TEST: ${{ inputs.test_failure && 'bad-url' || '' }}
     steps:
-      - name: Gate (scheduled runs only continue at 06:xx America/Edmonton)
+      - name: Gate (always continue; kept so later steps' conditions still work)
         id: gate
-        run: |
-          h=$(TZ=America/Edmonton date +%H)
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "$h" != "06" ]; then
-            echo "go=false" >> "$GITHUB_OUTPUT"; echo "Edmonton hour is $h, not 06: the other cron handles today."
-          else
-            echo "go=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: echo "go=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: steps.gate.outputs.go == 'true'
       # Both app repos are public, so no token is needed. Read-only; nothing is ever pushed to them.
